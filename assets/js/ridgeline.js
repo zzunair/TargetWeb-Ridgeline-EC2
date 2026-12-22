@@ -331,11 +331,54 @@
 			});
 			desktop.addEventListener('change', function () { if (desktop.matches) { closeDialog(filters); } });
 
+			var slider = $('[data-rdg-price-slider]', form);
+			var minInput = slider && $('[data-rdg-price-min]', slider);
+			var maxInput = slider && $('[data-rdg-price-max]', slider);
+			var minOut = slider && $('[data-rdg-price-min-out]', slider);
+			var maxOut = slider && $('[data-rdg-price-max-out]', slider);
+			var fillEl = slider && $('[data-rdg-price-fill]', slider);
+
+			function updatePriceSlider(changed) {
+				if (!slider || !minInput || !maxInput) { return; }
+				var rangeMin = Number(slider.getAttribute('data-min')) || 0;
+				var rangeMax = Number(slider.getAttribute('data-max')) || 100;
+				var cur = slider.getAttribute('data-currency') || '$';
+				var lo = Number(minInput.value);
+				var hi = Number(maxInput.value);
+				if (changed === minInput && lo > hi) { lo = hi; minInput.value = String(lo); }
+				if (changed === maxInput && hi < lo) { hi = lo; maxInput.value = String(hi); }
+				if (minOut) { minOut.textContent = cur + lo.toLocaleString(); }
+				if (maxOut) { maxOut.textContent = cur + hi.toLocaleString(); }
+				if (fillEl) {
+					var span = Math.max(1, rangeMax - rangeMin);
+					fillEl.style.left = (((lo - rangeMin) / span) * 100) + '%';
+					fillEl.style.width = (((hi - lo) / span) * 100) + '%';
+				}
+			}
+
+			function preparePriceInputs() {
+				if (!slider || !minInput || !maxInput) { return; }
+				var rangeMin = Number(slider.getAttribute('data-min')) || 0;
+				var rangeMax = Number(slider.getAttribute('data-max')) || 100;
+				var untouched = Number(minInput.value) <= rangeMin && Number(maxInput.value) >= rangeMax;
+				minInput.disabled = untouched;
+				maxInput.disabled = untouched;
+			}
+
+			if (minInput && maxInput) {
+				minInput.addEventListener('input', function () { updatePriceSlider(minInput); });
+				maxInput.addEventListener('input', function () { updatePriceSlider(maxInput); });
+				updatePriceSlider();
+			}
+
 			form.addEventListener('change', function (e) {
-				if (desktop.matches && e.target.type === 'checkbox') { form.submit(); }
+				if (desktop.matches && e.target.type === 'checkbox') {
+					preparePriceInputs();
+					form.submit();
+				}
 			});
 			form.addEventListener('submit', function () {
-				$$('input[type="number"]', form).forEach(function (n) { if (n.value === '') { n.disabled = true; } });
+				preparePriceInputs();
 			});
 			$$('[data-rdg-facet-more]', filters).forEach(function (btn) {
 				btn.addEventListener('click', function () {
@@ -647,10 +690,28 @@
 			popup.classList.toggle('is-open', on);
 			popup.setAttribute('aria-hidden', on ? 'false' : 'true');
 		}
+		/* Service page: show the clicked service's name, price and full description above the form. */
+		function fillService(trigger) {
+			var title = $('[data-crm-title]', popup);
+			var price = $('[data-crm-price]', popup);
+			var details = $('[data-crm-details]', popup);
+			if (!title || !trigger.hasAttribute('data-crm-title')) { return; }
+			title.textContent = trigger.getAttribute('data-crm-title') || '';
+			if (price) {
+				var p = trigger.getAttribute('data-crm-price') || '';
+				price.textContent = p ? ' \u00b7 ' + p : '';
+			}
+			if (details) {
+				var full = document.getElementById(trigger.getAttribute('data-crm-full') || '');
+				details.innerHTML = full ? full.innerHTML : '';
+				details.hidden = !details.textContent.trim();
+			}
+		}
 		document.addEventListener('click', function (e) {
 			var trigger = e.target.closest('#tw-request-info-btn, [data-tw-crm-open]');
 			if (trigger) {
 				e.preventDefault();
+				fillService(trigger);
 				setState(true);
 				openDialog(popup, trigger, $('#leads-form-div input:not([type="hidden"]), #leads-form-div select, #leads-form-div textarea', popup));
 				return;

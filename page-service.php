@@ -8,6 +8,10 @@
 get_header();
 $services = ridgeline_rows( ridgeline_mod( 'service_list' ) );
 $cats     = function_exists( 'ridgeline_top_categories' ) ? ridgeline_top_categories( 12 ) : array();
+
+// Catalog products tagged Service or Services replace the sample service list.
+$service_items = function_exists( 'ridgeline_service_catalog_items' ) ? ridgeline_service_catalog_items() : array();
+$crm_on        = ! empty( $service_items ) && function_exists( 'ridgeline_crm_enabled' ) && ridgeline_crm_enabled();
 ?>
 <main id="primary" class="rdg-page rdg-service">
 	<?php ridgeline_breadcrumb(); ?>
@@ -17,7 +21,29 @@ $cats     = function_exists( 'ridgeline_top_categories' ) ? ridgeline_top_catego
 			<p class="rdg-lead"><?php echo esc_html( ridgeline_mod( 'service_intro' ) ); ?></p>
 		</header>
 
-		<?php if ( $services ) : ?>
+		<?php if ( $service_items ) : ?>
+			<ul class="rdg-services rdg-services--catalog">
+				<?php foreach ( $service_items as $item ) : ?>
+					<li class="rdg-service-card">
+						<h2 class="rdg-h3"><?php echo esc_html( $item['title'] ); ?></h2>
+						<?php if ( '' !== $item['price'] ) : ?>
+							<p class="rdg-service-card__price"><?php echo esc_html( $item['price'] ); ?></p>
+						<?php endif; ?>
+						<?php if ( '' !== $item['short'] ) : ?>
+							<p class="rdg-service-card__text"><?php echo esc_html( $item['short'] ); ?></p>
+						<?php endif; ?>
+						<div class="rdg-service-card__actions">
+							<?php if ( $crm_on ) : ?>
+								<div id="rdg-svc-full-<?php echo absint( $item['id'] ); ?>" hidden><?php echo $item['full']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Sanitized with wp_kses_post() when built. ?></div>
+								<button type="button" class="rdg-btn rdg-btn--brand" data-tw-crm-open data-product-id="<?php echo absint( $item['id'] ); ?>" data-product="<?php echo esc_attr( $item['title'] ); ?>" data-crm-title="<?php echo esc_attr( $item['title'] ); ?>" data-crm-price="<?php echo esc_attr( $item['price'] ); ?>" data-crm-full="rdg-svc-full-<?php echo absint( $item['id'] ); ?>">Contact us</button>
+							<?php else : ?>
+								<a class="rdg-btn rdg-btn--brand" href="<?php echo esc_url( add_query_arg( 'product', rawurlencode( $item['title'] ), ridgeline_url( '/contact/' ) ) ); ?>">Contact us</a>
+							<?php endif; ?>
+						</div>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		<?php elseif ( $services ) : ?>
 			<ul class="rdg-services">
 				<?php foreach ( $services as $row ) : ?>
 					<li class="rdg-service-card">
@@ -65,9 +91,15 @@ $cats     = function_exists( 'ridgeline_top_categories' ) ? ridgeline_top_catego
 						<label for="s-service">Service needed</label>
 						<select id="s-service" name="service" class="rdg-select">
 							<option value="">Not sure</option>
-							<?php foreach ( $services as $row ) : ?>
-								<option><?php echo esc_html( $row[0] ); ?></option>
-							<?php endforeach; ?>
+							<?php if ( $service_items ) : ?>
+								<?php foreach ( $service_items as $item ) : ?>
+									<option><?php echo esc_html( $item['title'] ); ?></option>
+								<?php endforeach; ?>
+							<?php else : ?>
+								<?php foreach ( $services as $row ) : ?>
+									<option><?php echo esc_html( $row[0] ); ?></option>
+								<?php endforeach; ?>
+							<?php endif; ?>
 						</select>
 					</div>
 					<div class="rdg-field"><label for="s-date">Preferred drop-off date</label><input id="s-date" type="date" name="date" min="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>"></div>
@@ -95,4 +127,7 @@ $cats     = function_exists( 'ridgeline_top_categories' ) ? ridgeline_top_catego
 	</div>
 </main>
 <?php
+if ( $crm_on ) {
+	ridgeline_service_crm_popup();
+}
 get_footer();

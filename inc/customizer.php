@@ -375,11 +375,18 @@ function ridgeline_settings() {
 			'title'  => 'Tracking & CRM',
 			'panel'  => 'ridgeline_integrations',
 			'fields' => array(
-				'ga4_id'           => array( 'label' => 'GA4 measurement ID', 'default' => '' ),
-				'gtm_id'           => array( 'label' => 'Google Tag Manager ID', 'default' => '' ),
-				'targetcrm_client' => array(
-					'label'       => 'Constellation widget client ID',
-					'description' => 'Optional. Loads the same app.constellationdealer.com widget used by the first ecommerce theme. Lead-form API settings remain under Products → TargetWeb CRM.',
+				'ga4_id'                 => array( 'label' => 'GA4 measurement ID', 'default' => '' ),
+				'gtm_id'                 => array( 'label' => 'Google Tag Manager ID', 'default' => '' ),
+				'targetcrm_environment' => array(
+					'label'       => 'TargetCRM environment',
+					'description' => 'Chooses which widget script is loaded.',
+					'type'        => 'select',
+					'default'     => 'production',
+					'choices'     => ridgeline_targetcrm_environment_choices(),
+				),
+				'targetcrm_client'      => array(
+					'label'       => 'TargetCRM client ID',
+					'description' => 'Optional. Loads the TargetCRM widget for the environment selected above. Lead-form API settings remain under Products → TargetWeb CRM.',
 					'default'     => '',
 				),
 			),
