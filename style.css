@@ -4,7 +4,7 @@ Theme URI: https://www.targetweb.com/
 Author: TargetWeb
 Author URI: https://www.targetweb.com/
 Description: Parent theme for Ridgeline dealer sites. EC2-Child can replace the header, footer, and homepage sections. WooCommerce theme for outdoor power equipment dealers. Equipment finder, expanded product search (SKU, brand, category, attributes), stock states, call-for-price, product compare, TargetWeb CRM lead form, stock-by-location widget area, maintenance mode and built-in SEO that steps aside for SEO plugins.
-Version: 1.0.0
+Version: 1.0.3
 Tested up to: 6.8
 Requires at least: 6.0
 Requires PHP: 7.4
@@ -614,6 +614,17 @@ a.rdg-chip:hover { background: var(--ink); color: var(--white); }
 .rdg-facet__more { margin-top: 8px; }
 .rdg-price-range { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .rdg-price-range .rdg-field { margin-bottom: 10px; }
+.rdg-price-slider { margin-bottom: 14px; }
+.rdg-price-slider__values { display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-ui); font-weight: var(--fw-bold); color: var(--ink); margin-bottom: 10px; }
+.rdg-price-slider__sep { color: var(--ink2); font-weight: var(--fw-body); }
+.rdg-price-slider__track { position: relative; height: 28px; display: flex; align-items: center; }
+.rdg-price-slider__track::before { content: ""; position: absolute; left: 0; right: 0; height: 4px; background: var(--line); border-radius: 2px; }
+.rdg-price-slider__fill { position: absolute; height: 4px; background: var(--brand); border-radius: 2px; pointer-events: none; }
+.rdg-price-slider__input { position: absolute; left: 0; top: 0; width: 100%; height: 28px; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.rdg-price-slider__input::-webkit-slider-runnable-track { height: 4px; background: transparent; }
+.rdg-price-slider__input::-moz-range-track { height: 4px; background: transparent; }
+.rdg-price-slider__input::-webkit-slider-thumb { pointer-events: auto; -webkit-appearance: none; appearance: none; width: 18px; height: 18px; margin-top: -7px; border-radius: 50%; background: var(--brand); border: 2px solid var(--white); box-shadow: 0 0 0 1px var(--ink); cursor: pointer; }
+.rdg-price-slider__input::-moz-range-thumb { pointer-events: auto; width: 18px; height: 18px; border-radius: 50%; background: var(--brand); border: 2px solid var(--white); box-shadow: 0 0 0 1px var(--ink); cursor: pointer; }
 
 @media (max-width: 1023px) {
 	.rdg-shop__layout { grid-template-columns: 1fr; }
@@ -842,6 +853,17 @@ a.rdg-chip:hover { background: var(--ink); color: var(--white); }
 .rdg-service-card p:last-child { color: var(--ink2); margin: 0; }
 @media (max-width: 1100px) { .rdg-services { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .rdg-services { grid-template-columns: 1fr; } }
+
+/* Service products from the catalog: same card, plus a Contact us button that opens the CRM popup. */
+.rdg-services--catalog .rdg-service-card { display: flex; flex-direction: column; }
+.rdg-services--catalog .rdg-service-card h2 { margin-bottom: 8px; }
+.rdg-service-card__text { margin: 0 0 16px; color: var(--ink2); }
+.rdg-service-card__actions { margin-top: auto; }
+.rdg-service-card__actions .rdg-btn { width: 100%; }
+.rdg-crm__details { margin: 0; padding: 16px 24px 0; max-height: 220px; overflow-y: auto; font-size: var(--fs-ui); color: var(--ink2); }
+.rdg-crm__details[hidden] { display: none; }
+.rdg-crm__details > :first-child { margin-top: 0; }
+.rdg-crm__details > :last-child { margin-bottom: 0; }
 
 .rdg-partners { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .rdg-partner { padding: 28px; border: 2px solid var(--ink); }

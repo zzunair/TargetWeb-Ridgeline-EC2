@@ -6,7 +6,7 @@
  */
 
 if ( ! defined( '_S_VERSION' ) ) {
-	define( '_S_VERSION', '1.0.0' );
+	define( '_S_VERSION', '1.0.3' );
 }
 
 if ( ! function_exists( 'tw_main_menu_args' ) ) {
@@ -185,13 +185,44 @@ add_action( 'wp_body_open', 'ridgeline_tracking_body', 1 );
  * This is separate from the TargetWeb CRM lead-form module. The CRM module
  * owns its environment, store identifier, endpoint checks and submissions.
  */
+function ridgeline_targetcrm_environments() {
+	return array(
+		'qa'         => array(
+			'label' => 'QA',
+			'url'   => 'https://targetcrmqa.z19.web.core.windows.net/widget.js',
+		),
+		'staging'    => array(
+			'label' => 'Staging',
+			'url'   => 'https://targetcrmstaging.z19.web.core.windows.net/widget.js',
+		),
+		'production' => array(
+			'label' => 'Production',
+			'url'   => 'https://app.constellationdealer.com/widget.js',
+		),
+	);
+}
+
+function ridgeline_targetcrm_environment_choices() {
+	$choices = array();
+	foreach ( ridgeline_targetcrm_environments() as $key => $env ) {
+		$choices[ $key ] = $env['label'];
+	}
+	return $choices;
+}
+
 function ridgeline_constellation_widget() {
 	$client_id = preg_replace( '/[^A-Za-z0-9_-]/', '', (string) ridgeline_mod( 'targetcrm_client' ) );
 	if ( ! $client_id ) {
 		return;
 	}
+	$envs = ridgeline_targetcrm_environments();
+	$env  = (string) ridgeline_mod( 'targetcrm_environment' );
+	if ( ! isset( $envs[ $env ] ) ) {
+		$env = 'production';
+	}
 	printf(
-		'<script src="https://app.constellationdealer.com/widget.js" id="target-crm-widget" data-client-id="%s" defer></script>' . "\n",
+		'<script src="%1$s" id="target-crm-widget" data-client-id="%2$s" defer></script>' . "\n",
+		esc_url( $envs[ $env ]['url'] ),
 		esc_attr( $client_id )
 	);
 }

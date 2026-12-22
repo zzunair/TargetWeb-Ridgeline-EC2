@@ -39,9 +39,21 @@ $cat_terms      = get_terms(
 		'exclude'    => array( (int) get_option( 'default_product_cat' ) ),
 	)
 );
+if ( ! is_wp_error( $cat_terms ) && $cat_terms && function_exists( 'ridgeline_excluded_product_lines' ) ) {
+	$excluded_lines = ridgeline_excluded_product_lines();
+	$cat_terms      = array_values(
+		array_filter(
+			$cat_terms,
+			static function ( $t ) use ( $excluded_lines ) {
+				return ! in_array( strtolower( $t->slug ), $excluded_lines, true )
+					&& ! in_array( strtolower( $t->name ), $excluded_lines, true );
+			}
+		)
+	);
+}
 if ( ! is_wp_error( $cat_terms ) && $cat_terms ) {
 	$groups[] = array(
-		'title'   => $is_cat_archive ? 'Subcategory' : 'Category',
+		'title'   => 'Product Lines',
 		'name'    => 'fcat[]',
 		'key'     => 'fcat',
 		'options' => array_map(
@@ -90,8 +102,10 @@ foreach ( wc_get_attribute_taxonomies() as $attribute ) {
 }
 
 // phpcs:disable WordPress.Security.NonceVerification
-$min = isset( $_GET['min_price'] ) ? absint( $_GET['min_price'] ) : '';
-$max = isset( $_GET['max_price'] ) ? absint( $_GET['max_price'] ) : '';
+$bounds   = function_exists( 'ridgeline_price_bounds' ) ? ridgeline_price_bounds( $term ) : null;
+$has_min  = isset( $_GET['min_price'] ) && '' !== trim( (string) wp_unslash( $_GET['min_price'] ) ) && is_numeric( $_GET['min_price'] );
+$has_max  = isset( $_GET['max_price'] ) && '' !== trim( (string) wp_unslash( $_GET['max_price'] ) ) && is_numeric( $_GET['max_price'] );
+$currency = function_exists( 'get_woocommerce_currency_symbol' ) ? html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' ) : '$';
 // phpcs:enable
 ?>
 <aside class="rdg-filters" id="rdg-filters" aria-label="Filters" data-rdg-filters>
@@ -137,20 +151,35 @@ $max = isset( $_GET['max_price'] ) ? absint( $_GET['max_price'] ) : '';
 				</fieldset>
 			<?php endforeach; ?>
 
-			<fieldset class="rdg-facet">
-				<legend class="rdg-facet__title">Price</legend>
-				<div class="rdg-price-range">
-					<div class="rdg-field">
-						<label for="rdg-min-price">Min</label>
-						<input id="rdg-min-price" type="number" inputmode="numeric" min="0" step="1" name="min_price" value="<?php echo esc_attr( $min ); ?>" placeholder="$0">
+			<?php
+			if ( $bounds ) :
+				$range_min = $bounds['min'];
+				$range_max = $bounds['max'];
+				// phpcs:disable WordPress.Security.NonceVerification
+				$cur_min = $has_min ? max( $range_min, min( $range_max, (int) floor( (float) $_GET['min_price'] ) ) ) : $range_min;
+				$cur_max = $has_max ? max( $cur_min, min( $range_max, (int) ceil( (float) $_GET['max_price'] ) ) ) : $range_max;
+				// phpcs:enable
+				$span       = max( 1, $range_max - $range_min );
+				$fill_left  = ( ( $cur_min - $range_min ) / $span ) * 100;
+				$fill_width = ( ( $cur_max - $cur_min ) / $span ) * 100;
+				?>
+				<fieldset class="rdg-facet">
+					<legend class="rdg-facet__title">Price</legend>
+					<div class="rdg-price-slider" data-rdg-price-slider data-min="<?php echo (int) $range_min; ?>" data-max="<?php echo (int) $range_max; ?>" data-currency="<?php echo esc_attr( $currency ); ?>">
+						<div class="rdg-price-slider__values">
+							<span data-rdg-price-min-out><?php echo esc_html( $currency . number_format_i18n( $cur_min ) ); ?></span>
+							<span class="rdg-price-slider__sep" aria-hidden="true">–</span>
+							<span data-rdg-price-max-out><?php echo esc_html( $currency . number_format_i18n( $cur_max ) ); ?></span>
+						</div>
+						<div class="rdg-price-slider__track">
+							<div class="rdg-price-slider__fill" data-rdg-price-fill style="left:<?php echo esc_attr( $fill_left ); ?>%;width:<?php echo esc_attr( $fill_width ); ?>%;"></div>
+							<input id="rdg-min-price" class="rdg-price-slider__input" type="range" name="min_price" min="<?php echo (int) $range_min; ?>" max="<?php echo (int) $range_max; ?>" step="1" value="<?php echo (int) $cur_min; ?>" aria-label="Minimum price" data-rdg-price-min>
+							<input id="rdg-max-price" class="rdg-price-slider__input" type="range" name="max_price" min="<?php echo (int) $range_min; ?>" max="<?php echo (int) $range_max; ?>" step="1" value="<?php echo (int) $cur_max; ?>" aria-label="Maximum price" data-rdg-price-max>
+						</div>
 					</div>
-					<div class="rdg-field">
-						<label for="rdg-max-price">Max</label>
-						<input id="rdg-max-price" type="number" inputmode="numeric" min="0" step="1" name="max_price" value="<?php echo esc_attr( $max ); ?>" placeholder="Any">
-					</div>
-				</div>
-				<button type="submit" class="rdg-btn rdg-btn--outline rdg-btn--block">Apply price</button>
-			</fieldset>
+					<button type="submit" class="rdg-btn rdg-btn--outline rdg-btn--block">Apply price</button>
+				</fieldset>
+			<?php endif; ?>
 		</div>
 
 		<div class="rdg-filters__foot">

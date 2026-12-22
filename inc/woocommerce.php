@@ -250,6 +250,24 @@ function ridgeline_term_matches( $term, $taxonomies = null ) {
 /**
  * Sanitized slugs from a filter query parameter.
  */
+/**
+ * Product categories excluded from the sidebar "Product Lines" filter list.
+ * Add slugs (or lowercase names) here, or extend via the
+ * 'ridgeline_excluded_product_lines' filter in a child theme.
+ *
+ * @return string[]
+ */
+function ridgeline_excluded_product_lines() {
+	$excluded = array(
+		'featured',
+		'equipment',
+		'parts',
+		'service',
+		'uncategorized',
+	);
+	return array_values( array_unique( array_map( 'strtolower', (array) apply_filters( 'ridgeline_excluded_product_lines', $excluded ) ) ) );
+}
+
 function ridgeline_filter_values( $key ) {
 	if ( empty( $_GET[ $key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 		return array();
@@ -441,13 +459,65 @@ function ridgeline_active_filters() {
 		}
 	}
 	// phpcs:disable WordPress.Security.NonceVerification
-	if ( isset( $_GET['min_price'] ) || isset( $_GET['max_price'] ) ) {
-		$min     = isset( $_GET['min_price'] ) ? wc_price( (float) $_GET['min_price'], array( 'decimals' => 0 ) ) : '';
-		$max     = isset( $_GET['max_price'] ) ? wc_price( (float) $_GET['max_price'], array( 'decimals' => 0 ) ) : '';
+	$has_min = isset( $_GET['min_price'] ) && '' !== trim( (string) wp_unslash( $_GET['min_price'] ) ) && is_numeric( $_GET['min_price'] );
+	$has_max = isset( $_GET['max_price'] ) && '' !== trim( (string) wp_unslash( $_GET['max_price'] ) ) && is_numeric( $_GET['max_price'] );
+	if ( $has_min || $has_max ) {
+		$min     = $has_min ? wc_price( (float) $_GET['min_price'], array( 'decimals' => 0 ) ) : '';
+		$max     = $has_max ? wc_price( (float) $_GET['max_price'], array( 'decimals' => 0 ) ) : '';
 		$chips[] = array( 'label' => wp_strip_all_tags( trim( $min . ' – ' . $max, ' –' ) ), 'url' => remove_query_arg( array( 'min_price', 'max_price' ), $base ) );
 	}
 	// phpcs:enable
 	return $chips;
+}
+
+/**
+ * Lowest and highest published product prices for the current archive/category.
+ *
+ * @param WP_Term|null $term Current taxonomy term, or null for the whole shop.
+ * @return array{min:int,max:int}|null
+ */
+function ridgeline_price_bounds( $term = null ) {
+	global $wpdb;
+
+	$join  = '';
+	$where = "WHERE p.post_type = 'product' AND p.post_status = 'publish' AND lookup.min_price IS NOT NULL AND lookup.max_price IS NOT NULL";
+
+	if ( $term instanceof WP_Term ) {
+		$term_ids = array( (int) $term->term_id );
+		$children = get_term_children( (int) $term->term_id, $term->taxonomy );
+		if ( ! is_wp_error( $children ) && $children ) {
+			$term_ids = array_merge( $term_ids, array_map( 'intval', $children ) );
+		}
+		$placeholders = implode( ',', array_fill( 0, count( $term_ids ), '%d' ) );
+		$join         = "INNER JOIN {$wpdb->term_relationships} tr ON tr.object_id = p.ID
+			INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id";
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+		$where .= $wpdb->prepare( " AND tt.taxonomy = %s AND tt.term_id IN ($placeholders)", array_merge( array( $term->taxonomy ), $term_ids ) );
+	}
+
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	$row = $wpdb->get_row(
+		"SELECT MIN(lookup.min_price) AS min_price, MAX(lookup.max_price) AS max_price
+		FROM {$wpdb->posts} p
+		INNER JOIN {$wpdb->wc_product_meta_lookup} lookup ON lookup.product_id = p.ID
+		{$join}
+		{$where}"
+	);
+
+	if ( ! $row || null === $row->min_price || null === $row->max_price ) {
+		return null;
+	}
+
+	$min = max( 0, (int) floor( (float) $row->min_price ) );
+	$max = (int) ceil( (float) $row->max_price );
+	if ( $max <= $min ) {
+		return null;
+	}
+
+	return array(
+		'min' => $min,
+		'max' => $max,
+	);
 }
 
 /* ---------------------------------------------------------------------------
@@ -643,4 +713,136 @@ function ridgeline_crm_cta_text() {
 	$settings = TW_CRM_Settings::get_settings();
 	$text     = isset( $settings['cta_text'] ) ? sanitize_text_field( $settings['cta_text'] ) : '';
 	return $text ? $text : 'Request information';
+}
+
+/* ---------------------------------------------------------------------------
+ * Service products: catalog products tagged Service or Services
+ * ------------------------------------------------------------------------- */
+
+/**
+ * The Service page uses the slug "service". "services" loads the same template.
+ *
+ * @param string[] $templates Template hierarchy for the page.
+ * @return string[]
+ */
+function ridgeline_service_page_template( $templates ) {
+	if ( is_page( 'services' ) && ! in_array( 'page-service.php', $templates, true ) ) {
+		array_splice( $templates, max( 0, count( $templates ) - 1 ), 0, 'page-service.php' );
+	}
+	return $templates;
+}
+add_filter( 'page_template_hierarchy', 'ridgeline_service_page_template' );
+
+/**
+ * Published products tagged Service or Services (tag name or slug, either spelling).
+ *
+ * @return WC_Product[]
+ */
+function ridgeline_service_catalog_products() {
+	if ( ! function_exists( 'wc_get_product' ) || ! taxonomy_exists( 'product_tag' ) ) {
+		return array();
+	}
+	$terms = get_terms(
+		array(
+			'taxonomy'   => 'product_tag',
+			'hide_empty' => true,
+		)
+	);
+	if ( is_wp_error( $terms ) || empty( $terms ) ) {
+		return array();
+	}
+	$term_ids = array();
+	foreach ( $terms as $term ) {
+		$name = strtolower( trim( $term->name ) );
+		$slug = strtolower( trim( $term->slug ) );
+		if ( in_array( $name, array( 'service', 'services' ), true ) || in_array( $slug, array( 'service', 'services' ), true ) ) {
+			$term_ids[] = (int) $term->term_id;
+		}
+	}
+	if ( ! $term_ids ) {
+		return array();
+	}
+	$query    = new WP_Query(
+		array(
+			'post_type'      => 'product',
+			'post_status'    => 'publish',
+			'posts_per_page' => -1,
+			'orderby'        => array(
+				'menu_order' => 'ASC',
+				'title'      => 'ASC',
+			),
+			'tax_query'      => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query
+				array(
+					'taxonomy' => 'product_tag',
+					'field'    => 'term_id',
+					'terms'    => $term_ids,
+				),
+			),
+			'no_found_rows'  => true,
+		)
+	);
+	$products = array();
+	foreach ( $query->posts as $post ) {
+		$product = wc_get_product( $post );
+		if ( $product ) {
+			$products[] = $product;
+		}
+	}
+	return $products;
+}
+
+/**
+ * Service products as plain arrays for the Service page.
+ * "short" is the card text (about 140 characters); "full" is the modal text.
+ *
+ * @return array[]
+ */
+function ridgeline_service_catalog_items() {
+	$items = array();
+	foreach ( ridgeline_service_catalog_products() as $product ) {
+		$full = $product->get_description();
+		if ( '' === trim( wp_strip_all_tags( $full ) ) ) {
+			$full = $product->get_short_description();
+		}
+		$short = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $product->get_short_description() ) ) );
+		if ( '' === $short ) {
+			$short = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $full ) ) );
+		}
+		if ( strlen( $short ) > 140 ) {
+			$short = rtrim( wp_html_excerpt( $short, 137 ) ) . '...';
+		}
+		$price = '';
+		if ( ! ridgeline_is_call_for_price( $product ) ) {
+			$price = trim( html_entity_decode( wp_strip_all_tags( $product->get_price_html() ), ENT_QUOTES, 'UTF-8' ) );
+		}
+		$items[] = array(
+			'id'    => $product->get_id(),
+			'title' => $product->get_name(),
+			'short' => $short,
+			'full'  => wp_kses_post( wpautop( $full ) ),
+			'price' => $price,
+		);
+	}
+	return $items;
+}
+
+/**
+ * The CRM popup for the Service page. Same markup as the product page popup,
+ * plus a block for the full service description. The plugin fills #leads-form-div.
+ */
+function ridgeline_service_crm_popup() {
+	?>
+	<div id="tw-crm-popup" class="tw-crm-popup rdg-crm" role="dialog" aria-modal="true" aria-labelledby="rdg-crm-title" aria-hidden="true" hidden>
+		<div class="tw-crm-popup__overlay" data-tw-crm-close></div>
+		<div class="tw-crm-popup__panel" role="document">
+			<div class="rdg-modal__head">
+				<h2 id="rdg-crm-title"><?php echo esc_html( ridgeline_crm_cta_text() ); ?></h2>
+				<button type="button" class="rdg-iconbtn" data-tw-crm-close><?php echo ridgeline_icon( 'close', 24 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span class="screen-reader-text">Close</span></button>
+			</div>
+			<p class="rdg-crm__about">About: <strong data-crm-title></strong><span data-crm-price></span></p>
+			<div class="rdg-crm__details rdg-prose" data-crm-details hidden></div>
+			<div id="leads-form-div"></div>
+		</div>
+	</div>
+	<?php
 }
