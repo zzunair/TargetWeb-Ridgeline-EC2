@@ -6,7 +6,7 @@
  */
 
 if ( ! defined( '_S_VERSION' ) ) {
-	define( '_S_VERSION', '1.0.3' );
+	define( '_S_VERSION', '1.0.4' );
 }
 
 if ( ! function_exists( 'tw_main_menu_args' ) ) {
@@ -264,3 +264,6 @@ if ( class_exists( 'WooCommerce' ) ) {
 }
 require get_template_directory() . '/inc/seo.php';
 require get_template_directory() . '/inc/maintenance.php';
+require get_template_directory() . '/inc/required-plugins.php';
+require get_template_directory() . '/inc/theme-updater.php';
+require get_template_directory() . '/inc/product-card-details.php';
