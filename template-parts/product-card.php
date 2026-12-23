@@ -18,7 +18,8 @@ $brand     = ridgeline_brand( $product );
 $stock     = ridgeline_stock( $product );
 $call      = ridgeline_is_call_for_price( $product );
 $sku       = $product->get_sku();
-$specs     = ridgeline_product_specs( $product, 3 );
+$details   = tw_card_details_enabled() ? tw_card_details( $product ) : array();
+$specs     = array_slice( array_diff( ridgeline_product_specs( $product ), $details ), 0, 3, true );
 $image     = $product->get_image( 'woocommerce_thumbnail', array( 'class' => 'rdg-card__img', 'loading' => 'lazy' ) );
 $has_image = (bool) $product->get_image_id();
 $badge     = '';
@@ -38,11 +39,13 @@ $title_id = 'rdg-card-' . $id;
 		<?php echo ridgeline_stock_badge( $product ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 	</a>
 	<div class="rdg-card__body">
-		<?php if ( $brand ) : ?>
+		<?php if ( $brand && ! $details ) : ?>
 			<p class="rdg-card__brand"><?php echo esc_html( $brand->name ); ?></p>
 		<?php endif; ?>
 		<<?php echo tag_escape( $heading ); ?> class="rdg-card__title" id="<?php echo esc_attr( $title_id ); ?>"><a href="<?php echo esc_url( $url ); ?>"><?php echo esc_html( $product->get_name() ); ?></a></<?php echo tag_escape( $heading ); ?>>
-		<?php if ( $sku ) : ?>
+		<?php if ( $details ) : ?>
+			<?php echo tw_card_details_html( $details ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+		<?php elseif ( $sku ) : ?>
 			<p class="rdg-card__sku">Model / SKU: <?php echo esc_html( $sku ); ?></p>
 		<?php endif; ?>
 		<?php if ( $specs ) : ?>

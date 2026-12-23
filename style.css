@@ -4,7 +4,7 @@ Theme URI: https://www.targetweb.com/
 Author: TargetWeb
 Author URI: https://www.targetweb.com/
 Description: Parent theme for Ridgeline dealer sites. EC2-Child can replace the header, footer, and homepage sections. WooCommerce theme for outdoor power equipment dealers. Equipment finder, expanded product search (SKU, brand, category, attributes), stock states, call-for-price, product compare, TargetWeb CRM lead form, stock-by-location widget area, maintenance mode and built-in SEO that steps aside for SEO plugins.
-Version: 1.0.3
+Version: 1.0.4
 Tested up to: 6.8
 Requires at least: 6.0
 Requires PHP: 7.4
@@ -1015,3 +1015,10 @@ a.rdg-chip:hover { background: var(--ink); color: var(--white); }
 .aligncenter { display: block; margin-left: auto; margin-right: auto; }
 .wp-caption-text, figcaption { font-size: var(--fs-small); color: var(--ink2); }
 .sticky, .bypostauthor, .gallery-caption { display: block; }
+
+/* ---------- Product card details: Model, Part Number, Brand, Category ---------- */
+.tw-card-details { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: var(--fs-small); line-height: 1.45; margin: 0 0 8px; }
+.tw-card-details__row { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tw-card-details__label { color: var(--ink2); }
+.tw-card-details__value { color: var(--ink); font-weight: 600; }
+.is-list .tw-card-details__row, [data-frg-view="list"] .tw-card-details__row, [data-tw-view="list"] .tw-card-details__row { white-space: normal; }
