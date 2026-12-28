@@ -223,7 +223,7 @@ a.added_to_cart { display: inline-block; margin-top: 6px; font-weight: var(--fw-
 .rdg-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .rdg-chip {
 	display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px;
-	border: 2px solid var(--ink); border-radius: 20px; background: var(--white); color: var(--ink);
+	border: 2px solid var(--ink); background: var(--white); color: var(--ink);
 	font-weight: var(--fw-semibold); font-size: var(--fs-ui); text-decoration: none;
 }
 a.rdg-chip:hover { background: var(--ink); color: var(--white); }
@@ -298,7 +298,7 @@ a.rdg-chip:hover { background: var(--ink); color: var(--white); }
 	min-height: 48px; padding: 4px 4px 4px 14px; border: 2px solid var(--ink); border-radius: var(--r); background: var(--white); color: var(--ink2); text-align: left;
 }
 .rdg-searchbar__text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--fs-button); }
-.rdg-searchbar__btn { background: var(--brand); color: var(--white); font-weight: var(--fw-bold); padding: 8px 18px; border-radius: 20px; }
+.rdg-searchbar__btn { background: var(--brand); color: var(--white); font-weight: var(--fw-bold); padding: 8px 18px; }
 .rdg-searchbar:hover { border-color: var(--brand); }
 
 .rdg-account { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 10px; color: var(--ink); font-weight: var(--fw-bold); text-decoration: none; }
@@ -653,7 +653,7 @@ a.rdg-chip:hover { background: var(--ink); color: var(--white); }
 	.rdg-toolbar__sort select { min-width: 0; width: 100%; }
 	.rdg-viewtoggle { display: none; }
 }
-.rdg-chips--active { margin-bottom: 20px; align-items: center; }
+.rdg-chips--active { margin-bottom: 20px !important; align-items: center; }
 
 .rdg-pagination { margin-top: 40px; }
 .rdg-pagination ul, .rdg-pagination .nav-links { display: flex; flex-wrap: wrap; gap: 6px; }
