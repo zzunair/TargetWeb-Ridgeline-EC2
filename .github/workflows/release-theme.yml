@@ -27,11 +27,11 @@ jobs:
             exit 1
           fi
 
-      # The folder inside the zip must stay "RIDGELINE". WordPress uses it to
-      # replace the installed theme instead of adding a second copy.
+      # Folder name must match the child's Template header ("EC2 - Ridgeline")
+      # so WordPress links parent and child, and updates replace the same folder.
       - name: Build theme zip
         run: |
-          THEME_SLUG="RIDGELINE"
+          THEME_SLUG="EC2 - Ridgeline"
           STAGE="${RUNNER_TEMP}/${THEME_SLUG}"
           mkdir -p "${STAGE}"
           rsync -a \
